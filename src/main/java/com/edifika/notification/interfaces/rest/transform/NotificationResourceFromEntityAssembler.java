@@ -20,7 +20,10 @@ public class NotificationResourceFromEntityAssembler {
                 notification.getTitle(),
                 notification.getContent(),
                 notification.getStatus(),
-                notification.getCreatedAt()
+                notification.getCreatedAt(),
+                notification.getType(),
+                notification.getUnitId(),
+                notification.isRead()
         );
     }
 
@@ -34,7 +37,9 @@ public class NotificationResourceFromEntityAssembler {
                 resource.title(),
                 resource.content(),
                 null,
-                null
+                null,
+                resource.type(),
+                resource.unitId()
         );
     }
 }

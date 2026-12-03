@@ -9,5 +9,9 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface JpaNotificationRepository extends JpaRepository<NotificationEntity, Long> {
     Page<NotificationEntity> findByUserId(Long userId, Pageable pageable);
+
+    java.util.List<NotificationEntity> findTop100ByUserIdOrderByCreatedAtDescIdDesc(Long userId);
+
+    java.util.List<NotificationEntity> findTop100ByUserIdAndCreatedAtAfterOrderByCreatedAtDescIdDesc(Long userId, java.util.Date since);
 }
 

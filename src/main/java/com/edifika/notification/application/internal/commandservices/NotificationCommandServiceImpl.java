@@ -26,12 +26,14 @@ public class NotificationCommandServiceImpl implements NotificationCommandServic
     }
 
     @Override
-    public Notification createNotification(Long userId, String title, String content) {
+    public Notification createNotification(Long userId, String title, String content, String type, Long unitId) {
         NotificationEntity entity = new NotificationEntity();
         entity.setUserId(userId);
         entity.setTitle(title);
         entity.setContent(content);
         entity.setStatus(NotificationStatus.UNREAD);
+        entity.setType(type == null || type.isBlank() ? null : type.trim().toUpperCase());
+        entity.setUnitId(unitId);
 
         NotificationEntity savedEntity = jpaNotificationRepository.save(entity);
 
@@ -57,6 +59,19 @@ public class NotificationCommandServiceImpl implements NotificationCommandServic
         return mapToDomain(updatedEntity);
     }
 
+    @Override
+    public java.util.Optional<Notification> markAsReadByOwner(Long id, Long userId) {
+        return jpaNotificationRepository.findById(id)
+                .filter(e -> e.getUserId().equals(userId))
+                .map(e -> {
+                    if (e.getStatus() != NotificationStatus.READ) {
+                        e.setStatus(NotificationStatus.READ);
+                        e = jpaNotificationRepository.save(e);
+                    }
+                    return mapToDomain(e);
+                });
+    }
+
     private Notification mapToDomain(NotificationEntity entity) {
         return new Notification(
                 entity.getId(),
@@ -64,7 +79,9 @@ public class NotificationCommandServiceImpl implements NotificationCommandServic
                 entity.getTitle(),
                 entity.getContent(),
                 entity.getStatus(),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                entity.getType(),
+                entity.getUnitId()
         );
     }
 }

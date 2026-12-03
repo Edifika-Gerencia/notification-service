@@ -26,6 +26,10 @@ import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class NotificationControllerTest {
+    /** El controlador valida el acceso: estas pruebas actuan como ADMIN (que puede ver cualquier aviso). */
+    private static final org.springframework.security.core.Authentication ADMIN =
+            new org.springframework.security.authentication.UsernamePasswordAuthenticationToken("admin", null,
+                    java.util.List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN")));
 
     @Mock
     private NotificationCommandService notificationCommandService;
@@ -65,7 +69,9 @@ class NotificationControllerTest {
         when(notificationCommandService.createNotification(
                 userId,
                 title,
-                content
+                content,
+                null,
+                null
         )).thenReturn(notification);
 
         // Act
@@ -86,7 +92,7 @@ class NotificationControllerTest {
         assertEquals(NotificationStatus.UNREAD, body.status());
 
         verify(notificationCommandService, times(1))
-                .createNotification(userId, title, content);
+                .createNotification(userId, title, content, null, null);
 
         verifyNoInteractions(notificationQueryService);
     }
@@ -225,7 +231,7 @@ class NotificationControllerTest {
 
         // Act
         ResponseEntity<NotificationResource> response =
-                notificationController.getNotificationById(notificationId);
+                notificationController.getNotificationById(notificationId, ADMIN);
 
         // Assert
         assertNotNull(response);
@@ -259,7 +265,7 @@ class NotificationControllerTest {
 
         // Act
         ResponseEntity<NotificationResource> response =
-                notificationController.getNotificationById(notificationId);
+                notificationController.getNotificationById(notificationId, ADMIN);
 
         // Assert
         assertNotNull(response);
@@ -291,10 +297,12 @@ class NotificationControllerTest {
 
         when(notificationCommandService.markAsRead(notificationId))
                 .thenReturn(updatedNotification);
+        when(notificationQueryService.getNotificationById(notificationId))
+                .thenReturn(Optional.of(updatedNotification));
 
         // Act
         ResponseEntity<NotificationResource> response =
-                notificationController.markNotificationAsRead(notificationId);
+                notificationController.markNotificationAsRead(notificationId, ADMIN);
 
         // Assert
         assertNotNull(response);
@@ -310,7 +318,5 @@ class NotificationControllerTest {
 
         verify(notificationCommandService, times(1))
                 .markAsRead(notificationId);
-
-        verifyNoInteractions(notificationQueryService);
     }
 }

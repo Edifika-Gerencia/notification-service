@@ -28,4 +28,12 @@ public class NotificationEntity extends AuditableModel {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private NotificationStatus status;
+
+    /** Opcional: tipo de aviso (p. ej. DEBT_REMINDER). Los avisos antiguos quedan en null. */
+    @Column(name = "type", length = 40)
+    private String type;
+
+    /** Opcional: departamento al que se refiere el aviso. */
+    @Column(name = "unit_id")
+    private Long unitId;
 }
