@@ -30,7 +30,9 @@ public class NotificationController {
         var notification = notificationCommandService.createNotification(
                 resource.userId(),
                 resource.title(),
-                resource.content()
+                resource.content(),
+                resource.type(),
+                resource.unitId()
         );
         NotificationResource response = NotificationResourceFromEntityAssembler.toResource(notification);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
@@ -44,6 +46,43 @@ public class NotificationController {
         Page<NotificationResource> resources = notificationQueryService.getNotificationsByUser(userId, pageable)
                 .map(NotificationResourceFromEntityAssembler::toResource);
         return ResponseEntity.ok(resources);
+    }
+
+    /**
+     * Avisos del usuario autenticado (para el polling de la app). {@code since} en ISO-8601
+     * (p. ej. 2026-12-02T21:00:00Z); sin zona se toma como UTC.
+     */
+    @GetMapping("/me")
+    public ResponseEntity<?> getMyNotifications(@RequestParam(required = false) String since,
+            org.springframework.security.core.Authentication auth) {
+        if (!(auth.getDetails() instanceof Long userId)) return ResponseEntity.status(401).build();
+        java.util.Date from = null;
+        if (since != null && !since.isBlank()) {
+            from = parseInstant(since.trim());
+            if (from == null) return ResponseEntity.badRequest()
+                    .body(java.util.Map.of("message", "Parametro since invalido: usa ISO-8601, p. ej. 2026-12-02T21:00:00Z"));
+        }
+        return ResponseEntity.ok(notificationQueryService.getMyNotifications(userId, from).stream()
+                .map(NotificationResourceFromEntityAssembler::toResource).toList());
+    }
+
+    /** Marca como leida una notificacion propia (solo el destinatario; 404 si no existe, 403 si es de otro). */
+    @PutMapping("/{id}/read")
+    public ResponseEntity<NotificationResource> markMyNotificationAsRead(@PathVariable Long id,
+            org.springframework.security.core.Authentication auth) {
+        var existing = notificationQueryService.getNotificationById(id);
+        if (existing.isEmpty()) return ResponseEntity.notFound().build();
+        if (!(auth.getDetails() instanceof Long userId) || !userId.equals(existing.get().getUserId()))
+            return ResponseEntity.status(403).build();
+        return notificationCommandService.markAsReadByOwner(id, userId)
+                .map(n -> ResponseEntity.ok(NotificationResourceFromEntityAssembler.toResource(n)))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    static java.util.Date parseInstant(String s) {
+        try { return java.util.Date.from(java.time.OffsetDateTime.parse(s).toInstant()); } catch (java.time.format.DateTimeParseException ignored) { }
+        try { return java.util.Date.from(java.time.LocalDateTime.parse(s).toInstant(java.time.ZoneOffset.UTC)); } catch (java.time.format.DateTimeParseException ignored) { }
+        return null;
     }
 
     @GetMapping("/{id}")

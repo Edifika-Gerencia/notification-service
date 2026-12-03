@@ -31,6 +31,14 @@ public class NotificationQueryServiceImpl implements NotificationQueryService {
                 .map(this::mapToDomain);
     }
 
+    @Override
+    public java.util.List<Notification> getMyNotifications(Long userId, java.util.Date since) {
+        var list = since == null
+                ? jpaNotificationRepository.findTop100ByUserIdOrderByCreatedAtDescIdDesc(userId)
+                : jpaNotificationRepository.findTop100ByUserIdAndCreatedAtAfterOrderByCreatedAtDescIdDesc(userId, since);
+        return list.stream().map(this::mapToDomain).toList();
+    }
+
     private Notification mapToDomain(NotificationEntity entity) {
         return new Notification(
                 entity.getId(),
@@ -38,7 +46,9 @@ public class NotificationQueryServiceImpl implements NotificationQueryService {
                 entity.getTitle(),
                 entity.getContent(),
                 entity.getStatus(),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                entity.getType(),
+                entity.getUnitId()
         );
     }
 }

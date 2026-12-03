@@ -10,4 +10,7 @@ public interface NotificationQueryService {
     Optional<Notification> getNotificationById(Long id);
 
     Page<Notification> getNotificationsByUser(Long userId, Pageable pageable);
+
+    /** Avisos del usuario (mas recientes primero, maximo 100); con {@code since}, solo los creados despues. */
+    java.util.List<Notification> getMyNotifications(Long userId, java.util.Date since);
 }

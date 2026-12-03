@@ -10,6 +10,9 @@ public record NotificationResource(
         String title,
         String content,
         NotificationStatus status,
-        Date createdAt
+        Date createdAt,
+        String type,
+        Long unitId,
+        boolean read
 ) {
 }

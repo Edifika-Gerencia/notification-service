@@ -19,4 +19,15 @@ public class Notification {
     private String content;
     private NotificationStatus status;
     private Date createdAt;
+    private String type;
+    private Long unitId;
+
+    public Notification(Long id, Long userId, String title, String content, NotificationStatus status, Date createdAt) {
+        this(id, userId, title, content, status, createdAt, null, null);
+    }
+
+    /** Leida = estado READ (el campo {@code read} de la API se deriva de aqui). */
+    public boolean isRead() {
+        return status == NotificationStatus.READ;
+    }
 }
